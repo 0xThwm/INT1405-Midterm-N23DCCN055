@@ -38,9 +38,7 @@ py -m unittest -v
 ```
 
 ## Ảnh chụp chương trình đã chạy
-![Chạy demo](images/demo.png)
-
-![Chạy kiểm thử](images/test.png)
+![Chạy](images/l4-1.png)
 
 ## Chi tiết kỹ thuật
 > **Chấm midterm (thang 10):** `python3 verify.py` · phiếu chấm và cách chấm tay: [RUBRIC.md](RUBRIC.md)
@@ -48,7 +46,7 @@ py -m unittest -v
 Đề: 5 process P1..P5 giao tiếp qua socket, cài Bully **hoặc** Ring; fault injection: kill leader P5; deliverable: source, console trace, báo cáo thiết kế.
 Tôi chọn **Bully Algorithm**.
 
-### Chạy chấm tự động (dành cho AI / giảng viên)
+### Chạy chấm tự động
 
 Chỉ cần **1 lệnh**, chạy trong thư mục này (chỉ cần Python 3.10+, không cần cài thêm gì):
 

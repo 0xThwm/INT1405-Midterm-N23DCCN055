@@ -38,9 +38,9 @@ py -m unittest -v
 ```
 
 ## Ảnh chụp chương trình đã chạy
-![Chạy demo](images/demo.png)
-
-![Chạy kiểm thử](images/test.png)
+![Chạy](images/l9-1.png)
+![Chạy](images/l9-2.png)
+![Chạy](images/l9-3.png)
 
 ## Chi tiết kỹ thuật
 > **Chấm midterm (thang 10):** `python3 verify.py` · phiếu chấm và cách chấm tay: [RUBRIC.md](RUBRIC.md)
@@ -52,7 +52,7 @@ python3 main.py --role kdc|server|client     # chạy 3 terminal riêng (cổng 
 ```
 Dùng `cryptography` nếu có, nếu không có thì tự động dùng AES thuần Python (`aes.py`, chỉ để học, không constant-time).
 
-### Chạy chấm tự động (dành cho AI / giảng viên)
+### Chạy chấm tự động
 
 Chỉ cần **1 lệnh**, chạy trong thư mục này (chỉ cần Python 3.10+, không cần cài thêm gì):
 

@@ -38,16 +38,16 @@ py -m unittest -v
 ```
 
 ## Ảnh chụp chương trình đã chạy
-![Chạy demo](images/demo.png)
-
-![Chạy kiểm thử](images/test.png)
+![Chạy](images/l5-1.png)
+![Chạy](images/l5-2.png)
+![Chạy](images/l5-3.png)
 
 ## Chi tiết kỹ thuật
 > **Chấm midterm (thang 10):** `python3 verify.py` · phiếu chấm và cách chấm tay: [RUBRIC.md](RUBRIC.md)
 
 Đề: 1 Coordinator + 3 Participant là socket server; Stable Storage = WAL ghi đồng bộ; failure injection: participant vote ABORT và reboot phục hồi từ log.
 
-### Chạy chấm tự động (dành cho AI / giảng viên)
+### Chạy chấm tự động
 
 Chỉ cần **1 lệnh**, chạy trong thư mục này (chỉ cần Python 3.10+, không cần cài thêm gì):
 

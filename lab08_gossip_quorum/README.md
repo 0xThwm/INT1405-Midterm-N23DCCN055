@@ -38,9 +38,8 @@ py -m unittest -v
 ```
 
 ## Ảnh chụp chương trình đã chạy
-![Chạy demo](images/demo.png)
-
-![Chạy kiểm thử](images/test.png)
+![Chạy](images/l8-1.png)
+![Chạy](images/l8-2.png)
 
 ## Chi tiết kỹ thuật
 > **Chấm midterm (thang 10):** `python3 verify.py` · phiếu chấm và cách chấm tay: [RUBRIC.md](RUBRIC.md)
@@ -52,7 +51,7 @@ python3 main.py --replica 1            # chạy tay 1 replica (mở 5 terminal c
 ```
 Tùy chọn: `--base-port`, `--gossip-interval` (mặc định 2.0 giây theo đề).
 
-### Chạy chấm tự động (dành cho AI / giảng viên)
+### Chạy chấm tự động
 
 Chỉ cần **1 lệnh**, chạy trong thư mục này (chỉ cần Python 3.10+, không cần cài thêm gì):
 
