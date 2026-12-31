@@ -1,7 +1,7 @@
 # Chương 04 – Distributed Leader Election Simulator
 
 ## Thông tin
-- **Trường:** Khoa Công nghệ Thông tin 2, Học viện Công nghệ Bưu chính Viễn thông cơ sở tại Thành phố Hồ Chí Minh
+- **Trường:** Khoa Công nghệ Thông tin 2, Học viện Công nghệ Bưu chính Viễn thông - Phân viện Thành phố Hồ Chí Minh
 - **Học phần:** INT1405 – Hệ thống Phân tán
 - **Mã sinh viên:** N23DCCN055
 - **Họ và tên:** Huỳnh Thị Hồng Thắm
@@ -38,7 +38,7 @@ py -m unittest -v
 ```
 
 ## Ảnh chụp chương trình đã chạy
-![Chạy](images/l4-1.png)
+![Chạy](images/l4.png)
 
 ## Chi tiết kỹ thuật
 > **Chấm midterm (thang 10):** `python3 verify.py` · phiếu chấm và cách chấm tay: [RUBRIC.md](RUBRIC.md)

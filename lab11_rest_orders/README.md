@@ -1,7 +1,7 @@
 # Chương 11 – RESTful Order Management & OpenAPI Simulator
 
 ## Thông tin
-- **Trường:** Khoa Công nghệ Thông tin 2, Học viện Công nghệ Bưu chính Viễn thông cơ sở tại Thành phố Hồ Chí Minh
+- **Trường:** Khoa Công nghệ Thông tin 2, Học viện Công nghệ Bưu chính Viễn thông - Phân viện Thành phố Hồ Chí Minh
 - **Học phần:** INT1405 – Hệ thống Phân tán
 - **Mã sinh viên:** N23DCCN055
 - **Họ và tên:** Huỳnh Thị Hồng Thắm
