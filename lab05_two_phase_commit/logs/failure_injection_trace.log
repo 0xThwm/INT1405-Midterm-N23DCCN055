@@ -1,0 +1,70 @@
+[SYSTEM] 1 Coordinator (cổng 9600) + 3 Participant; WAL tại logs/wal
+
+=== Kịch bản 1: Participant P3 vote ABORT (xung đột khóa) ===
+[COORD] Tx 101 Started -> Log START_2PC
+[COORD] Tx 101 state INIT -> WAIT
+[COORD] Multicast VOTE_REQUEST
+[P3] Lock Conflict! -> Log VOTE_ABORT -> Reply VOTE_ABORT
+[P3] Tx 101 state INIT -> ABORT
+[P2] Log VOTE_COMMIT -> Reply VOTE_COMMIT
+[P2] Tx 101 state INIT -> READY
+[P1] Log VOTE_COMMIT -> Reply VOTE_COMMIT
+[P1] Tx 101 state INIT -> READY
+[COORD] Recv VOTE_ABORT from P3
+[COORD] Tx 101 state WAIT -> ABORT
+[COORD] Recv VOTE_ABORT -> Log GLOBAL_ABORT
+[COORD] Multicast GLOBAL_ABORT
+[P2] Recv GLOBAL_ABORT -> Rollback -> Reply ACK
+[P2] Tx 101 state READY -> ABORT
+[P1] Recv GLOBAL_ABORT -> Rollback -> Reply ACK
+[P1] Tx 101 state READY -> ABORT
+[SYSTEM] Tx 101 Aborted Cleanly.
+
+=== Kịch bản 2: tất cả vote COMMIT ===
+[COORD] Tx 102 Started -> Log START_2PC
+[COORD] Tx 102 state INIT -> WAIT
+[COORD] Multicast VOTE_REQUEST
+[P2] Log VOTE_COMMIT -> Reply VOTE_COMMIT
+[P2] Tx 102 state INIT -> READY
+[P1] Log VOTE_COMMIT -> Reply VOTE_COMMIT
+[P1] Tx 102 state INIT -> READY
+[P3] Log VOTE_COMMIT -> Reply VOTE_COMMIT
+[P3] Tx 102 state INIT -> READY
+[COORD] Tx 102 state WAIT -> COMMIT
+[COORD] All VOTE_COMMIT -> Log GLOBAL_COMMIT
+[COORD] Multicast GLOBAL_COMMIT
+[P1] Recv GLOBAL_COMMIT -> Apply -> Reply ACK
+[P1] Tx 102 state READY -> COMMIT
+[P2] Recv GLOBAL_COMMIT -> Apply -> Reply ACK
+[P2] Tx 102 state READY -> COMMIT
+[P3] Recv GLOBAL_COMMIT -> Apply -> Reply ACK
+[P3] Tx 102 state READY -> COMMIT
+[SYSTEM] Tx 102 Committed on all participants.
+
+=== Kịch bản 3: P2 crash sau khi vote COMMIT, rồi reboot + recovery từ WAL ===
+[COORD] Tx 103 Started -> Log START_2PC
+[COORD] Tx 103 state INIT -> WAIT
+[COORD] Multicast VOTE_REQUEST
+[P2] Log VOTE_COMMIT -> Reply VOTE_COMMIT
+[P2] Tx 103 state INIT -> READY
+[P2] *** CRASH injected (đã vote COMMIT, chưa nhận quyết định) ***
+[P1] Log VOTE_COMMIT -> Reply VOTE_COMMIT
+[P1] Tx 103 state INIT -> READY
+[P3] Log VOTE_COMMIT -> Reply VOTE_COMMIT
+[P3] Tx 103 state INIT -> READY
+[COORD] Tx 103 state WAIT -> COMMIT
+[COORD] All VOTE_COMMIT -> Log GLOBAL_COMMIT
+[COORD] Multicast GLOBAL_COMMIT
+[P1] Recv GLOBAL_COMMIT -> Apply -> Reply ACK
+[P1] Tx 103 state READY -> COMMIT
+[P3] Recv GLOBAL_COMMIT -> Apply -> Reply ACK
+[P3] Tx 103 state READY -> COMMIT
+[COORD] P2 không phản hồi -> sẽ tự hỏi lại (DECISION) khi hồi phục
+[SYSTEM] Tx 103 quyết định COMMIT; P2 đã chết (alive=False)
+[SYSTEM] Reboot P2 ...
+[P2] Recovery: replay WAL (5 bản ghi) -> store={'y': 2}
+[P2] Recovery: tx 103 ở trạng thái READY (in doubt) -> hỏi Coordinator
+[P2] Recovery: Coordinator trả lời GLOBAL_COMMIT cho tx 103
+[P2] Recv GLOBAL_COMMIT -> Apply -> Reply ACK
+[P2] Tx 103 state READY -> COMMIT
+[SYSTEM] P2 sau recovery: store={'y': 2, 'z': 8} -> đạt (tx 103 đã commit, khóa đã nhả)

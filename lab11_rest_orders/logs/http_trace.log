@@ -1,0 +1,59 @@
+[HTTP POST /api/v1/auth/token] -> 200 OK | Token issued for alice (customer)
+[HTTP POST /api/v1/auth/token] -> 200 OK | Token issued for bob (customer)
+[HTTP POST /api/v1/auth/token] -> 200 OK | Token issued for admin (admin)
+
+--- 1) Tạo đơn (101, 102) ---
+[HTTP POST /api/v1/orders] -> 201 Created | Order 101 created | state CREATED.
+[VERIFY] POST -> 201 + Location: OK
+[HTTP POST /api/v1/orders] -> 201 Created | Order 102 created | state CREATED.
+[VERIFY] đơn thứ hai có id 102, tổng 19.0: OK
+
+--- 2) GET + HATEOAS ---
+[HTTP GET /api/v1/orders/102] -> 200 OK | Payload + HATEOAS _links returned.
+[VERIFY] CREATED: có link pay/cancel/update/delete, chưa có ship: OK
+
+--- 3) Pay bằng cách đi theo _links ---
+[HTTP POST /api/v1/orders/102/pay] -> 200 OK | JWT Validated | State Updated to PAID.
+[VERIFY] PAID: link ship + cancel, không còn pay/update/delete: OK
+
+--- 4) Ràng buộc trạng thái (409) ---
+[HTTP DELETE /api/v1/orders/102] -> 409 Conflict | Cannot delete paid order
+[VERIFY] DELETE đơn đã trả tiền -> 409 'Cannot delete paid order': OK
+[HTTP POST /api/v1/orders/102/pay] -> 409 Conflict | Cannot pay order in state PAID
+[VERIFY] pay lần hai -> 409: OK
+[HTTP PUT /api/v1/orders/102] -> 409 Conflict | Cannot update paid order
+[VERIFY] PUT đơn đã trả tiền -> 409: OK
+
+--- 5) Phân quyền (403) / JWT (401) ---
+[HTTP POST /api/v1/orders/102/ship] -> 403 Forbidden | Only admin can ship orders
+[VERIFY] khách không được ship -> 403: OK
+[HTTP GET /api/v1/orders/102] -> 403 Forbidden | You do not own this order
+[VERIFY] bob xem đơn của alice -> 403: OK
+[HTTP GET /api/v1/orders] -> 401 Unauthorized | Missing or malformed Authorization header (expected Bearer token)
+[VERIFY] không có token -> 401 + WWW-Authenticate: OK
+[HTTP GET /api/v1/orders] -> 401 Unauthorized | Invalid token: chữ ký sai
+[VERIFY] token bị sửa chữ ký -> 401: OK
+
+--- 6) Admin ship, rồi hủy (409) ---
+[HTTP GET /api/v1/orders/102] -> 200 OK | Payload + HATEOAS _links returned.
+[HTTP POST /api/v1/orders/102/ship] -> 200 OK | JWT Validated | State Updated to SHIPPED.
+[VERIFY] admin ship -> SHIPPED, _links chỉ còn self/collection: OK
+[HTTP POST /api/v1/orders/102/cancel] -> 409 Conflict | Cannot cancel order in state SHIPPED
+[VERIFY] cancel đơn đã giao -> 409: OK
+
+--- 7) Validation (400) / 404 / 405 ---
+[HTTP POST /api/v1/orders] -> 400 Bad Request | Validation failed
+[VERIFY] dữ liệu sai -> 400 kèm danh sách lỗi: OK
+[HTTP POST /api/v1/orders] -> 400 Bad Request | Body is not valid JSON
+[VERIFY] JSON hỏng -> 400: OK
+[HTTP GET /api/v1/orders/999] -> 404 Not Found | Order 999 not found
+[VERIFY] đơn không tồn tại -> 404: OK
+[HTTP PATCH /api/v1/orders/102] -> 405 Method Not Allowed | Method PATCH not allowed
+[VERIFY] PATCH không hỗ trợ -> 405 + Allow: OK
+
+--- 8) Hủy rồi xóa (idempotent) ---
+[HTTP GET /api/v1/orders/101] -> 200 OK | Payload + HATEOAS _links returned.
+[HTTP POST /api/v1/orders/101/cancel] -> 200 OK | JWT Validated | State Updated to CANCELLED.
+[HTTP DELETE /api/v1/orders/101] -> 204 No Content | Order deleted.
+[HTTP DELETE /api/v1/orders/101] -> 404 Not Found | Order 101 not found
+[VERIFY] CANCELLED -> DELETE 204; lần hai 404 (trạng thái cuối giống nhau): OK

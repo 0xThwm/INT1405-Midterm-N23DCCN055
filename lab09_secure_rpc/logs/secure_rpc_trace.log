@@ -1,0 +1,52 @@
+[INFO] AES backend: cryptography
+======================================================================
+DEMO 1: Needham-Schroeder + Secure RPC
+======================================================================
+[CLIENT] Requesting Session Key for Server_Bob from KDC (Nonce R_A = 3124453566)...
+[KDC] Ticket_Bob Generated | Session Key K_AB Created.
+[CLIENT] Decrypted Response | Ticket_Bob Forwarded to Server_Bob.
+[SERVER] Ticket_Bob Decrypted | Nonce Challenge R_B = 3163757711 Verified.
+[CLIENT] Secure Channel Established with Server_Bob!
+[CLIENT] Wire: IV=2676af33c5d9c95a39d7b064aa9667c0 | AES-CBC ciphertext=d58d15c2aea80ef6bebd6f7f55af8777... (128 bytes) | HMAC-SHA256=806b8560b993d44fb4675b4650d21369...
+[CLIENT] Executing Secure RPC: Write('Balance', 500) | Encrypted Payload + HMAC Sent.
+[SERVER] HMAC Verified OK | Decrypted RPC Execution Successful.
+[CLIENT] Wire: IV=e7861ba3ebbf601fc83e6c9a3ac74b32 | AES-CBC ciphertext=bf3667e0081008bb2338243e528cbefc... (112 bytes) | HMAC-SHA256=8ae80dbcec56177ff5e91a455b96ff6a...
+[CLIENT] Executing Secure RPC: Read('Balance',) | Encrypted Payload + HMAC Sent.
+[SERVER] HMAC Verified OK | Decrypted RPC Execution Successful.
+[CLIENT] Read('Balance') -> 500
+
+======================================================================
+DEMO 2: Replay cùng kết nối
+======================================================================
+[ATTACKER] Replaying captured RPC packet (same connection)...
+[SERVER] Packet DROPPED: REPLAY DETECTED: nonce đã dùng
+[ATTACKER] Server reply: {'type': 'ERROR', 'reason': 'REPLAY DETECTED: nonce đã dùng'}
+
+======================================================================
+DEMO 3: Replay sang kết nối/phiên mới
+======================================================================
+[SERVER] Ticket_Bob Decrypted | Nonce Challenge R_B = 1241195876 Verified.
+[CLIENT] Secure Channel Established with Server_Bob!
+[ATTACKER] Replaying captured RPC packet (new authenticated connection)...
+[SERVER] Packet DROPPED: REPLAY DETECTED: nonce đã dùng
+[ATTACKER] Server reply: {'type': 'ERROR', 'reason': 'REPLAY DETECTED: nonce đã dùng'}
+
+======================================================================
+DEMO 4: Sửa gói tin (tamper)
+======================================================================
+[CLIENT] Wire: IV=eab82a52af2f76a022a50e61083eba95 | AES-CBC ciphertext=0bba610d85a715eff7c1a71ab1b72ff2... (128 bytes) | HMAC-SHA256=f37d1f8d0a7b226c56f5856722c11e98...
+[CLIENT] Executing Secure RPC: Write('Balance', 600) | Encrypted Payload + HMAC Sent.
+[SERVER] HMAC Verified OK | Decrypted RPC Execution Successful.
+[ATTACKER] Flipping 1 bit in an RPC packet...
+[SERVER] Packet DROPPED: HMAC verification FAILED
+[ATTACKER] Server reply: {'type': 'ERROR', 'reason': 'HMAC verification FAILED'}
+
+======================================================================
+DEMO 5: Ticket giả / không có K_AB
+======================================================================
+[SERVER] Invalid Ticket rejected (HMAC verification FAILED)
+[ATTACKER] Forged ticket -> {'type': 'ERROR', 'reason': 'ticket không hợp lệ'}
+[SERVER] Challenge FAILED -> handshake aborted
+[ATTACKER] Replayed ticket, wrong challenge answer -> {'type': 'ERROR', 'reason': 'challenge failed'}
+
+[SYSTEM] Tất cả tấn công đều bị chặn.

@@ -1,0 +1,20 @@
+[SYSTEM] 5 tiến trình sẵn sàng, leader ban đầu: {1: 5, 2: 5, 3: 5, 4: 5, 5: 5}
+[SYSTEM] Active Leader P5 terminated.
+[P2] Timeout detected! Initiating Election...
+[P2] Send ELECTION -> P3, P4, P5
+[P3] Recv ELECTION -> Reply OK (from P2)
+[P3] Send ELECTION -> P4, P5
+[P2] Recv OK from P3
+[P4] Recv ELECTION -> Reply OK (from P3)
+[P4] Send ELECTION -> P5
+[P4] Timeout waiting for P5 -> NEW LEADER!
+[P4] Broadcast COORDINATOR victory to P1, P2, P3
+[P4] Recv ELECTION -> Reply OK (from P2; đã là leader, gửi lại COORDINATOR cho P2)
+[P3] Recv OK from P4
+[P1] Recv COORDINATOR -> leader is P4
+[P2] Recv OK from P4
+[P2] Recv COORDINATOR -> leader is P4
+[P2] Recv COORDINATOR -> leader is P4 (xác nhận lại)
+[P3] Recv COORDINATOR -> leader is P4
+[VERIFY] Leader mà mỗi tiến trình còn sống tin: {1: 4, 2: 4, 3: 4, 4: 4}
+[VERIFY] Đạt: tất cả đồng ý leader mới là P4

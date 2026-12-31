@@ -1,0 +1,47 @@
+======================================================================
+Cấu hình Gifford: N=5, NR=3, NW=3  (3+3>5 ✓, 3>2.5 ✓)
+======================================================================
+[SYSTEM] Cấu hình NR=2,NW=3 bị từ chối: Vi phạm Luật 1: NR+NW=5 phải > N=5
+[CLIENT] Write key='user1' val='Bob' (NW=3)
+  [S1] Write ACK Ver 1 | [S2] Write ACK Ver 1 | [S3] Write ACK Ver 1
+[SYSTEM] Write Committed. S4 and S5 are stale (Ver 0).
+[CLIENT] Read key='user1' (NR=3, from S3,S4,S5) -> 'Bob' (Ver 1)
+[GOSSIP] S2 initiates Push-Pull Anti-Entropy with S5...
+[GOSSIP] S3 initiates Push-Pull Anti-Entropy with S2...
+[GOSSIP] S5 initiates Push-Pull Anti-Entropy with S4...
+[GOSSIP] S4 initiates Push-Pull Anti-Entropy with S5...
+[GOSSIP] S1 initiates Push-Pull Anti-Entropy with S4...
+[GOSSIP] S4 applied PUSH: 1 newer entries
+[S4] Memory State Updated -> key='user1' val='Bob' (Ver 1)
+[GOSSIP] S5 applied PUSH: 1 newer entries
+[S5] Memory State Updated -> key='user1' val='Bob' (Ver 1)
+[GOSSIP] S4 <- S5: PULL 1 newer entries
+[GOSSIP] S5 <- S4: PULL 1 newer entries
+[SYSTEM] Gossip convergence (Ver 1 trên cả 5 node): OK
+[CLIENT] Delete key='user1' (NW=3)
+  [S1] Write ACK Ver 2 | [S2] Write ACK Ver 2 | [S3] Write ACK Ver 2
+[CLIENT] Delete key='user1' -> Written as Tombstone (Ver 2)
+[CLIENT] Read key='user1' (NR=3, from S3,S4,S5) -> NOT FOUND (tombstone Ver 2)
+[GOSSIP] S4 initiates Push-Pull Anti-Entropy with S5...
+[GOSSIP] S3 initiates Push-Pull Anti-Entropy with S4...
+[GOSSIP] S2 initiates Push-Pull Anti-Entropy with S3...
+[GOSSIP] S1 initiates Push-Pull Anti-Entropy with S4...
+[GOSSIP] S5 initiates Push-Pull Anti-Entropy with S3...
+[GOSSIP] S4 applied PUSH: 1 newer entries
+[S4] Memory State Updated -> key='user1' TOMBSTONE (Ver 2)
+[GOSSIP] S5 <- S3: PULL 1 newer entries
+[S5] Memory State Updated -> key='user1' TOMBSTONE (Ver 2)
+[GOSSIP] S4 <- S5: PULL 1 newer entries
+[SYSTEM] All nodes successfully converged via Tombstone gossip.
+
+======================================================================
+Chịu lỗi (Write tolerance = N - NW = 2)
+======================================================================
+[SYSTEM] Crash S4
+[SYSTEM] Crash S5
+[CLIENT] Write key='user2' val='Carol' (NW=3)
+  [S1] Write ACK Ver 1 | [S2] Write ACK Ver 1 | [S3] Write ACK Ver 1
+[SYSTEM] Write vẫn thành công với 2 node chết.
+[SYSTEM] Crash S3
+[CLIENT] Write key='user2' val='Dave' (NW=3)
+[SYSTEM] Write bị từ chối đúng như lý thuyết: Không đủ quorum: cần 3, chỉ có 2 replica phản hồi

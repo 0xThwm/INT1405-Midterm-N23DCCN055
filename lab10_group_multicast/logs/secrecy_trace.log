@@ -1,0 +1,63 @@
+[KEY_SERVER] LKH Binary Tree Initialized (N=8 Members, Height h=3).
+[KEY_SERVER] 7 of 8 leaf slots occupied at start.
+[CLIENT_1] Attached to Group (epoch 0).
+[CLIENT_7] Attached to Group (epoch 0).
+
+--- 1) Multicast trước khi Client_3 vào (M0) ---
+[ABAC_ENGINE] Pre-dispatch check ALLOW for Client_1 (role=Publisher, action=multicast, time=10:00) -> proceed to encrypt.
+[KEY_SERVER] Multicast Dispatch: AES-256 Payload Encrypted under Root Key K_0.
+[ABAC_ENGINE] Policy Evaluation PASSED -> Multicast Delivered.
+[CLIENT_1] Decrypted multicast from Client_1: 'M0: ngân sách quý 1'
+[CLIENT_7] Decrypted multicast from Client_1: 'M0: ngân sách quý 1'
+
+--- 2) Client_3 JOIN ---
+[CLIENT_1] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New.
+[KEY_SERVER] Join Client_3: 3 broadcast blocks + 3 unicast blocks (leaf key).
+[CLIENT_3] Joining Group... LKH Rekey Sent: 3 Encrypted Blocks.
+[CLIENT_7] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New.
+[VERIFY] Client_3 (mới vào) không giải mã được M0 cũ: OK
+
+--- 3) Multicast sau khi join (M1) ---
+[ABAC_ENGINE] Pre-dispatch check ALLOW for Client_1 (role=Publisher, action=multicast, time=10:00) -> proceed to encrypt.
+[KEY_SERVER] Multicast Dispatch: AES-256 Payload Encrypted under Root Key K_0.
+[ABAC_ENGINE] Policy Evaluation PASSED -> Multicast Delivered.
+[CLIENT_1] Decrypted multicast from Client_1: 'M1: họp lúc 14:00'
+[CLIENT_7] Decrypted multicast from Client_1: 'M1: họp lúc 14:00'
+[CLIENT_3] Decrypted multicast from Client_1: 'M1: họp lúc 14:00'
+
+--- 4) Client_7 LEAVE ---
+[CLIENT_7] Leaving Group... Executing Backward Secrecy Rekey.
+[KEY_SERVER] Generated 5 Rekey Blocks (d*h = 2*3; exact count 2h-1 = 5, d*h = 6 is the upper bound). Revoked Client_7.
+[CLIENT_1] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New.
+[CLIENT_3] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New.
+
+--- 5) Multicast sau khi Client_7 rời (M2) ---
+[ABAC_ENGINE] Pre-dispatch check ALLOW for Client_1 (role=Publisher, action=multicast, time=10:00) -> proceed to encrypt.
+[KEY_SERVER] Multicast Dispatch: AES-256 Payload Encrypted under Root Key K_0.
+[ABAC_ENGINE] Policy Evaluation PASSED -> Multicast Delivered.
+[CLIENT_1] Decrypted multicast from Client_1: 'M2: bí mật sau khi 7 rời'
+[CLIENT_3] Decrypted multicast from Client_1: 'M2: bí mật sau khi 7 rời'
+[VERIFY] Client_7 (đã rời) không giải mã được M2: OK (rekey 5 blocks)
+[VERIFY] 7 thành viên còn lại đều giải mã được M2: OK
+
+--- 6) ABAC ---
+[ABAC_ENGINE] Policy Evaluation DENIED for Client_5 (role=Subscriber, time=10:00): không có rule ALLOW khớp (default deny) -> Multicast Blocked.
+[VERIFY] Subscriber bị chặn: OK
+[ABAC_ENGINE] Policy Evaluation DENIED for Client_1 (role=Publisher, time=22:00): không có rule ALLOW khớp (default deny) -> Multicast Blocked.
+[VERIFY] Publisher lúc 22:00 bị chặn: OK
+[ABAC_ENGINE] Pre-dispatch check ALLOW for Client_1 (role=Publisher, action=multicast, time=18:00) -> proceed to encrypt.
+[KEY_SERVER] Multicast Dispatch: AES-256 Payload Encrypted under Root Key K_0.
+[ABAC_ENGINE] Policy Evaluation PASSED -> Multicast Delivered.
+[CLIENT_1] Decrypted multicast from Client_1: 'publisher đúng 18:00'
+[CLIENT_3] Decrypted multicast from Client_1: 'publisher đúng 18:00'
+[VERIFY] Publisher lúc 18:00 (biên, inclusive) được phép: OK
+
+======================================================================
+SCALING: chi phí rekey khi 1 thành viên rời nhóm
+======================================================================
+     N   h  LKH blocks (2h-1)   d*h  flat (N-1)    giảm
+     8   3                  5     6           7   28.6%
+    16   4                  7     8          15   53.3%
+    64   6                 11    12          63   82.5%
+   256   8                 15    16         255   94.1%
+  1024  10                 19    20        1023   98.1%

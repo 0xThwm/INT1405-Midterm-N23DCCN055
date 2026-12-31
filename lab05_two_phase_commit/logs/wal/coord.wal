@@ -1,0 +1,6 @@
+{"rec": "START_2PC", "tx": 101}
+{"rec": "GLOBAL_ABORT", "tx": 101}
+{"rec": "START_2PC", "tx": 102}
+{"rec": "GLOBAL_COMMIT", "tx": 102}
+{"rec": "START_2PC", "tx": 103}
+{"rec": "GLOBAL_COMMIT", "tx": 103}

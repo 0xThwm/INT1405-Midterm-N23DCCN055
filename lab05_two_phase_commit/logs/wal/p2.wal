@@ -1,0 +1,6 @@
+{"key": "x", "rec": "VOTE_COMMIT", "tx": 101, "value": 20}
+{"rec": "GLOBAL_ABORT", "tx": 101}
+{"key": "y", "rec": "VOTE_COMMIT", "tx": 102, "value": 2}
+{"rec": "GLOBAL_COMMIT", "tx": 102}
+{"key": "z", "rec": "VOTE_COMMIT", "tx": 103, "value": 8}
+{"rec": "GLOBAL_COMMIT", "tx": 103}

@@ -1,0 +1,711 @@
+openapi: "3.0.3"
+info:
+  title: "Order Management Service"
+  version: "1.0.0"
+  description: "REST Richardson Level 3: tài nguyên, HTTP verb, status code, JWT Bearer, HATEOAS.\nMáy trạng thái: CREATED -> PAID -> SHIPPED; CANCELLED từ CREATED/PAID."
+servers:
+  - url: "http://127.0.0.1:9501"
+    description: "Máy chủ lab"
+tags:
+  - name: "auth"
+    description: "Cấp JWT"
+  - name: "orders"
+    description: "CRUD đơn hàng"
+  - name: "transitions"
+    description: "Chuyển trạng thái (pay / ship / cancel)"
+security:
+  - bearerAuth: []
+paths:
+  "/api/v1/auth/token":
+    post:
+      operationId: "login"
+      tags:
+        - "auth"
+      summary: "Đăng nhập, nhận JWT (HS256)"
+      description: "Đổi username/password lấy Bearer token. Token hết hạn sau `expires_in` giây."
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/TokenRequest"
+            example:
+              username: "alice"
+              password: "alice123"
+      security: []
+      responses:
+        "200":
+          description: "Cấp token"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/TokenResponse"
+        "400":
+          description: "Dữ liệu gửi lên không hợp lệ"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Validation failed"
+        "401":
+          description: "Sai thông tin đăng nhập"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Bad credentials"
+  "/api/v1/orders":
+    get:
+      operationId: "list_orders"
+      tags:
+        - "orders"
+      summary: "Liệt kê đơn hàng (khách: của mình; admin: tất cả)"
+      responses:
+        "200":
+          description: "Danh sách kèm `_links`"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/OrderList"
+        "401":
+          description: "Thiếu / sai / hết hạn JWT (kèm header WWW-Authenticate)"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Invalid token: token đã hết hạn"
+    post:
+      operationId: "create_order"
+      tags:
+        - "orders"
+      summary: "Tạo đơn hàng mới (trạng thái CREATED)"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/OrderInput"
+            example:
+              items:
+                - sku: "BOOK-1"
+                  qty: 2
+                  price: 9.5
+      responses:
+        "201":
+          description: "Đã tạo"
+          headers:
+            Location:
+              description: "URI của đơn mới"
+              schema:
+                type: "string"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Order"
+              example:
+                id: 102
+                owner: "alice"
+                status: "CREATED"
+                items:
+                  - sku: "BOOK-1"
+                    qty: 2
+                    price: 9.5
+                total: 19.0
+                _links:
+                  self:
+                    href: "/api/v1/orders/102"
+                    method: "GET"
+                  collection:
+                    href: "/api/v1/orders"
+                    method: "GET"
+                  update:
+                    href: "/api/v1/orders/102"
+                    method: "PUT"
+                  delete:
+                    href: "/api/v1/orders/102"
+                    method: "DELETE"
+                  pay:
+                    href: "/api/v1/orders/102/pay"
+                    method: "POST"
+                  cancel:
+                    href: "/api/v1/orders/102/cancel"
+                    method: "POST"
+        "400":
+          description: "Dữ liệu gửi lên không hợp lệ"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Validation failed"
+        "401":
+          description: "Thiếu / sai / hết hạn JWT (kèm header WWW-Authenticate)"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Invalid token: token đã hết hạn"
+  "/api/v1/orders/{id}":
+    get:
+      operationId: "get_order"
+      tags:
+        - "orders"
+      summary: "Xem một đơn hàng (kèm HATEOAS `_links`)"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          description: "Mã đơn hàng"
+          schema:
+            type: "integer"
+            minimum: 1
+          example: 102
+      responses:
+        "200":
+          description: "Đơn hàng + liên kết chuyển trạng thái hợp lệ"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Order"
+              example:
+                id: 102
+                owner: "alice"
+                status: "CREATED"
+                items:
+                  - sku: "BOOK-1"
+                    qty: 2
+                    price: 9.5
+                total: 19.0
+                _links:
+                  self:
+                    href: "/api/v1/orders/102"
+                    method: "GET"
+                  collection:
+                    href: "/api/v1/orders"
+                    method: "GET"
+                  update:
+                    href: "/api/v1/orders/102"
+                    method: "PUT"
+                  delete:
+                    href: "/api/v1/orders/102"
+                    method: "DELETE"
+                  pay:
+                    href: "/api/v1/orders/102/pay"
+                    method: "POST"
+                  cancel:
+                    href: "/api/v1/orders/102/cancel"
+                    method: "POST"
+        "401":
+          description: "Thiếu / sai / hết hạn JWT (kèm header WWW-Authenticate)"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Invalid token: token đã hết hạn"
+        "403":
+          description: "Không đủ quyền (không phải chủ đơn hoặc không phải admin)"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "You do not own this order"
+        "404":
+          description: "Không có đơn hàng này"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Order 999 not found"
+    put:
+      operationId: "update_order"
+      tags:
+        - "orders"
+      summary: "Thay toàn bộ danh sách hàng (idempotent; chỉ khi CREATED)"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          description: "Mã đơn hàng"
+          schema:
+            type: "integer"
+            minimum: 1
+          example: 102
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/OrderInput"
+            example:
+              items:
+                - sku: "BOOK-2"
+                  qty: 1
+                  price: 15
+      responses:
+        "200":
+          description: "Đã thay"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Order"
+        "400":
+          description: "Dữ liệu gửi lên không hợp lệ"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Validation failed"
+        "401":
+          description: "Thiếu / sai / hết hạn JWT (kèm header WWW-Authenticate)"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Invalid token: token đã hết hạn"
+        "403":
+          description: "Không đủ quyền (không phải chủ đơn hoặc không phải admin)"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "You do not own this order"
+        "404":
+          description: "Không có đơn hàng này"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Order 999 not found"
+        "409":
+          description: "Thao tác không hợp lệ với trạng thái hiện tại của đơn hàng"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Cannot update paid order"
+    delete:
+      operationId: "delete_order"
+      tags:
+        - "orders"
+      summary: "Xóa đơn hàng (idempotent; chỉ CREATED hoặc CANCELLED)"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          description: "Mã đơn hàng"
+          schema:
+            type: "integer"
+            minimum: 1
+          example: 102
+      responses:
+        "204":
+          description: "Đã xóa, không có body"
+        "401":
+          description: "Thiếu / sai / hết hạn JWT (kèm header WWW-Authenticate)"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Invalid token: token đã hết hạn"
+        "403":
+          description: "Không đủ quyền (không phải chủ đơn hoặc không phải admin)"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "You do not own this order"
+        "404":
+          description: "Không có đơn hàng này"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Order 999 not found"
+        "409":
+          description: "Thao tác không hợp lệ với trạng thái hiện tại của đơn hàng"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Cannot delete paid order"
+  "/api/v1/orders/{id}/pay":
+    post:
+      operationId: "pay_order"
+      tags:
+        - "transitions"
+      summary: "Thanh toán: CREATED -> PAID"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          description: "Mã đơn hàng"
+          schema:
+            type: "integer"
+            minimum: 1
+          example: 102
+      responses:
+        "200":
+          description: "Đã chuyển sang PAID"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Order"
+        "401":
+          description: "Thiếu / sai / hết hạn JWT (kèm header WWW-Authenticate)"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Invalid token: token đã hết hạn"
+        "403":
+          description: "Không đủ quyền (không phải chủ đơn hoặc không phải admin)"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "You do not own this order"
+        "404":
+          description: "Không có đơn hàng này"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Order 999 not found"
+        "409":
+          description: "Thao tác không hợp lệ với trạng thái hiện tại của đơn hàng"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Cannot pay order in state PAID"
+  "/api/v1/orders/{id}/ship":
+    post:
+      operationId: "ship_order"
+      tags:
+        - "transitions"
+      summary: "Giao hàng: PAID -> SHIPPED (chỉ admin)"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          description: "Mã đơn hàng"
+          schema:
+            type: "integer"
+            minimum: 1
+          example: 102
+      responses:
+        "200":
+          description: "Đã chuyển sang SHIPPED"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Order"
+        "401":
+          description: "Thiếu / sai / hết hạn JWT (kèm header WWW-Authenticate)"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Invalid token: token đã hết hạn"
+        "403":
+          description: "Chỉ admin được giao hàng"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Only admin can ship orders"
+        "404":
+          description: "Không có đơn hàng này"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Order 999 not found"
+        "409":
+          description: "Thao tác không hợp lệ với trạng thái hiện tại của đơn hàng"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Cannot ship order in state CREATED"
+  "/api/v1/orders/{id}/cancel":
+    post:
+      operationId: "cancel_order"
+      tags:
+        - "transitions"
+      summary: "Hủy: CREATED hoặc PAID -> CANCELLED"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          description: "Mã đơn hàng"
+          schema:
+            type: "integer"
+            minimum: 1
+          example: 102
+      responses:
+        "200":
+          description: "Đã chuyển sang CANCELLED"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Order"
+        "401":
+          description: "Thiếu / sai / hết hạn JWT (kèm header WWW-Authenticate)"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Invalid token: token đã hết hạn"
+        "403":
+          description: "Không đủ quyền (không phải chủ đơn hoặc không phải admin)"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "You do not own this order"
+        "404":
+          description: "Không có đơn hàng này"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Order 999 not found"
+        "409":
+          description: "Thao tác không hợp lệ với trạng thái hiện tại của đơn hàng"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+              example:
+                error:
+                  status: 0
+                  message: "Cannot cancel order in state SHIPPED"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: "http"
+      scheme: "bearer"
+      bearerFormat: "JWT"
+  schemas:
+    Link:
+      type: "object"
+      required:
+        - "href"
+        - "method"
+      properties:
+        href:
+          type: "string"
+          example: "/api/v1/orders/102/pay"
+        method:
+          type: "string"
+          enum:
+            - "GET"
+            - "POST"
+            - "PUT"
+            - "DELETE"
+    OrderItem:
+      type: "object"
+      required:
+        - "sku"
+        - "qty"
+        - "price"
+      properties:
+        sku:
+          type: "string"
+          minLength: 1
+        qty:
+          type: "integer"
+          minimum: 1
+          maximum: 1000000
+        price:
+          type: "number"
+          minimum: 0
+          maximum: 1000000000
+    Order:
+      type: "object"
+      required:
+        - "id"
+        - "owner"
+        - "status"
+        - "items"
+        - "total"
+        - "_links"
+      properties:
+        id:
+          type: "integer"
+        owner:
+          type: "string"
+        status:
+          type: "string"
+          enum:
+            - "CREATED"
+            - "PAID"
+            - "SHIPPED"
+            - "CANCELLED"
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/OrderItem"
+        total:
+          type: "number"
+        _links:
+          type: "object"
+          description: "HATEOAS: chỉ liệt kê hành động hợp lệ ở trạng thái hiện tại"
+          additionalProperties:
+            "$ref": "#/components/schemas/Link"
+    OrderInput:
+      type: "object"
+      required:
+        - "items"
+      properties:
+        items:
+          type: "array"
+          minItems: 1
+          items:
+            "$ref": "#/components/schemas/OrderItem"
+    OrderList:
+      type: "object"
+      required:
+        - "count"
+        - "items"
+      properties:
+        count:
+          type: "integer"
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/Order"
+        _links:
+          type: "object"
+          description: "HATEOAS: chỉ liệt kê hành động hợp lệ ở trạng thái hiện tại"
+          additionalProperties:
+            "$ref": "#/components/schemas/Link"
+    TokenRequest:
+      type: "object"
+      required:
+        - "username"
+        - "password"
+      properties:
+        username:
+          type: "string"
+        password:
+          type: "string"
+          format: "password"
+    TokenResponse:
+      type: "object"
+      required:
+        - "access_token"
+        - "token_type"
+        - "expires_in"
+      properties:
+        access_token:
+          type: "string"
+        token_type:
+          type: "string"
+          enum:
+            - "Bearer"
+        expires_in:
+          type: "integer"
+    Error:
+      type: "object"
+      required:
+        - "error"
+      properties:
+        error:
+          type: "object"
+          required:
+            - "status"
+            - "message"
+          properties:
+            status:
+              type: "integer"
+            message:
+              type: "string"
+            details:
+              type: "array"
+              items:
+                type: "string"
